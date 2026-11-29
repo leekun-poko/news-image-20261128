@@ -6,6 +6,8 @@ cards, twelve mid scene cards, twenty-one compact numbered briefs,
 then a world map with a numbered pin for every story beside a
 date-check box listing what was deliberately left out.
 """
+import math
+
 from PIL import Image, ImageDraw, ImageFont
 
 from day_data import BIG_NUMBERS, EXCLUDED, REGIONS, STORIES, TIMELINE
@@ -73,13 +75,41 @@ def scene(d, box, tag, colour):
     elif tag in ("ballot", "parliament"):
         d.rectangle([x0 + 14, cy - 4, x1 - 14, y1 - 8], fill=PAPER, outline=dark, width=2)
         d.polygon([(x0 + 10, cy - 4), (x1 - 10, cy - 4), (cx, y0 + 8)], fill=dark)
+        # columns on the facade, a flag over the roof, and a ballot
+        # box with a paper slip going into its slot in front
+        for i in range(4):
+            px = x0 + 22 + i * (w - 44) // 3
+            d.line([px, cy - 1, px, y1 - 11], fill=(150, 150, 158), width=2)
+        d.line([cx, y0 + 8, cx, y0 + 3], fill=dark, width=2)
+        d.polygon([(cx, y0 + 3), (cx + 13, y0 + 6), (cx, y0 + 9)], fill=(198, 44, 52))
+        d.rectangle([cx - 22, cy + 3, cx - 2, cy + 13], fill=(240, 240, 244), outline=dark, width=2)
+        d.line([cx - 20, cy + 5, cx - 4, cy + 5], fill=dark, width=2)
+        d.polygon([(cx - 16, cy - 6), (cx - 6, cy - 6), (cx - 8, cy + 4), (cx - 14, cy + 4)], fill=(255, 255, 255), outline=dark)
         d.rectangle([cx - 10, cy + 4, cx + 14, cy + 12], fill=(255, 255, 255), outline=RED, width=2)
         d.line([cx - 4, cy + 8, cx + 1, cy + 11], fill=RED, width=2)
         d.line([cx + 1, cy + 11, cx + 10, cy + 5], fill=RED, width=2)
+        # two voters as simple silhouettes at the door: a round head
+        # over a filled trapezoid of shoulders and coat
+        for vx in (x0 + 30, x1 - 34):
+            d.ellipse([vx - 4, cy + 0, vx + 4, cy + 8], fill=dark)
+            d.polygon([(vx - 8, y1 - 9), (vx + 8, y1 - 9), (vx + 4, cy + 7), (vx - 4, cy + 7)], fill=dark)
     elif tag == "burst":
+        # a depot building on the left, a ground line, then the blast
+        # itself with smoke above it and debris flying out of it
+        d.rectangle([x0 + 8, cy - 2, x0 + 34, y1 - 10], fill=(120, 96, 74), outline=dark, width=2)
+        d.polygon([(x0 + 6, cy - 2), (x0 + 36, cy - 2), (x0 + 21, cy - 14)], fill=(90, 70, 54))
+        d.rectangle([x0 + 17, cy + 4, x0 + 25, y1 - 10], fill=dark)
+        d.line([x0 + 6, y1 - 9, x1 - 6, y1 - 9], fill=dark, width=2)
         for dx, dy, r in ((-22, 8, 12), (0, -6, 17), (24, 6, 13), (0, 14, 10)):
             d.ellipse([cx + dx - r, cy + dy - r, cx + dx + r, cy + dy + r], fill=(232, 120, 40))
         d.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], fill=(250, 200, 60))
+        for sx, sy, sr in ((-6, -26, 7), (10, -30, 9), (24, -24, 6)):
+            d.ellipse([cx + sx - sr, cy + sy - sr, cx + sx + sr, cy + sy + sr], fill=(105, 105, 112))
+        for ang in (-30, -8, 18, 42):
+            ex = cx + int(34 * math.cos(math.radians(ang)))
+            ey = cy + int(26 * math.sin(math.radians(ang)))
+            d.line([cx, cy, ex, ey], fill=(90, 60, 30), width=2)
+            d.ellipse([ex - 2, ey - 2, ex + 2, ey + 2], fill=(90, 60, 30))
     elif tag == "boat":
         d.rectangle([x0, cy + 12, x1, y1], fill=(60, 110, 170))
         d.polygon([(x0 + 18, cy + 12), (x1 - 18, cy + 12), (x1 - 30, cy + 26), (x0 + 30, cy + 26)], fill=dark)
@@ -110,6 +140,16 @@ def scene(d, box, tag, colour):
         d.rectangle([x0 + 16, cy - 6, x1 - 16, y1 - 8], fill=(250, 235, 200), outline=dark, width=2)
         d.polygon([(x0 + 12, cy - 6), (x1 - 12, cy - 6), (cx, y0 + 6)], fill=(170, 50, 40))
         d.rectangle([cx - 6, cy + 8, cx + 6, y1 - 8], fill=dark)
+        # windows in two rows, a flag on the roof peak, a path to the
+        # door and bushes along the front wall
+        for wy in (cy + 1, cy + 13):
+            for wx in (x0 + 24, x0 + 44, x1 - 52, x1 - 32):
+                d.rectangle([wx, wy, wx + 11, wy + 8], fill=(140, 180, 210), outline=dark)
+        d.line([cx, y0 + 6, cx, y0 - 1], fill=dark, width=2)
+        d.polygon([(cx, y0 - 1), (cx + 14, y0 + 2), (cx, y0 + 5)], fill=(40, 110, 70))
+        d.polygon([(cx - 5, y1 - 8), (cx + 5, y1 - 8), (cx + 9, y1 - 1), (cx - 9, y1 - 1)], fill=(196, 178, 150))
+        for bx in (x0 + 20, x0 + 38, x1 - 48, x1 - 30):
+            d.ellipse([bx, y1 - 13, bx + 13, y1 - 5], fill=(74, 138, 84))
     elif tag == "pitch":
         d.rectangle([x0 + 8, y0 + 8, x1 - 8, y1 - 8], fill=(50, 140, 70))
         d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], outline=(255, 255, 255), width=2)
@@ -135,6 +175,11 @@ def card(d, box, n, story, big=False):
     hf, bf = (F_H1, F_B1) if big else (F_H2, F_B2)
     scene_h = 60 if big else 28
     scene(d, (x0 + 9, y0 + 6, x1 - 6, y0 + 6 + scene_h), tag, colour)
+    # Layout guard: some scene shapes (a boat's hull, a lightning bolt)
+    # are drawn a few pixels below their box. Repaint the card body in
+    # paper colour before any text goes down, so a scene can never
+    # strike through a headline or a body line again.
+    d.rectangle([x0 + 6, y0 + 6 + scene_h, x1 - 1, y1 - 1], fill=PAPER)
     ty = y0 + 12 + scene_h
     d.ellipse([x0 + 9, ty, x0 + 29, ty + 20], fill=colour)
     d.text((x0 + 19, ty + 10), str(n), font=F_PIN, fill=(255, 255, 255), anchor="mm")
@@ -174,13 +219,23 @@ def draw_map(d, box, stories):
     used = []
     for i, s in enumerate(stories, 1):
         region, lat, lon = s[0], s[1], s[2]
-        px, py = pt(lat, lon)
-        for step in range(40):
-            if all((px - a) ** 2 + (py - b) ** 2 > 210 for a, b in used):
+        ox, oy = pt(lat, lon)
+        # Wider deterministic spiral spread (the approach the next
+        # day's room also used, pushed further): pins in the dense
+        # Europe / Middle East cluster move out along a spiral until
+        # they sit at least 19px from every pin already placed, so
+        # two-digit numbers stay readable even at thumbnail size.
+        # The search is bounded and pins are clamped inside the box.
+        px, py = ox, oy
+        for step in range(120):
+            if all((px - a) ** 2 + (py - b) ** 2 >= 361 for a, b in used):
                 break
-            ang = step * 2.4
-            px += int(6 * (1 if step % 2 else -1))
-            py += int(5 * ((step % 3) - 1)) + (4 if step % 2 else -3)
+            ang = step * 2.39996  # golden angle, even spread
+            rad = 4.2 * (step ** 0.5) * 2.2
+            px = int(ox + rad * math.cos(ang))
+            py = int(oy + rad * math.sin(ang))
+            px = max(x0 + 9, min(x1 - 9, px))
+            py = max(y0 + 16, min(y1 - 9, py))
         used.append((px, py))
         d.ellipse([px - 7, py - 7, px + 7, py + 7], fill=REGION_COLOUR[region], outline=(255, 255, 255))
         d.text((px, py), str(i), font=F_PIN, fill=(255, 255, 255), anchor="mm")
@@ -265,12 +320,17 @@ def build():
     x = 572
     d.rectangle([x, y, W - 16, 986], fill=(238, 232, 218), outline=(190, 182, 160))
     d.text((x + 10, y + 8), "DATE CHECK - LOOKED AT, AND LEFT OUT ON PURPOSE", font=F_BAND, fill=INK)
-    ty = y + 30
+    ty = y + 26
     for item in EXCLUDED:
         for ln in wrap(d, "- " + item, F_SMALL, W - 16 - x - 20):
             d.text((x + 10, ty), ln, font=F_SMALL, fill=(60, 60, 66))
-            ty += 12
-        ty += 3
+            ty += 10
+        ty += 1
+    # a small note at the end of the date-check box, so nobody has to
+    # guess what the timeline times mean; kept to one short line and
+    # the tighter spacing above, so it stays inside the box
+    ty += 3
+    d.text((x + 10, ty), "Note: timeline times are report times (UTC), not event times.", font=F_SMALL, fill=(60, 60, 66))
     d.text((512, 1006), "Every story happened, or was first reported, on Saturday 28 November 2026. Sources named on each story.",
            font=F_SMALL, fill=GREY, anchor="mm")
     return img
