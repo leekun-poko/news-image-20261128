@@ -1,30 +1,53 @@
-"""Entry point: draw the day's image and write it to /output/entry.png.
+"""Entry point: deliver the finished news image to the output folder.
 
-The program runs offline. It draws the picture itself from the day
-data in day_data.py, then copies the result byte-for-byte to the
-output path the harness expects, so two runs give identical bytes.
+The image itself is drawn ahead of time by picture.py (which needs
+Pillow) and committed to this repository as entry.png. This program
+deliberately uses only the standard library and never writes into
+its own folder: it reads entry.png from beside itself and copies
+the bytes to the destination, so it runs the same in a read-only
+checkout as anywhere else.
+
+Destination, in order: the first command-line argument, then the
+MAKEFUN_OUTPUT_DIR environment variable, then /output.
 """
+
 import os
-import shutil
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+CHUNK = 64 * 1024
 
-from picture import build  # the painter for this day's image
+
+def destination_dir():
+    if len(sys.argv) > 1:
+        return sys.argv[1]
+    return os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+
+
+def copy_bytes(source, target):
+    with open(source, "rb") as reading, open(target, "wb") as writing:
+        while True:
+            block = reading.read(CHUNK)
+            if not block:
+                break
+            writing.write(block)
 
 
 def main():
-    out_dir = "/output"
-    if len(sys.argv) > 1:
-        out_dir = sys.argv[1]
+    here = os.path.dirname(os.path.abspath(__file__))
+    source = os.path.join(here, "entry.png")
+    out_dir = destination_dir()
     os.makedirs(out_dir, exist_ok=True)
-    img = build()
-    tmp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
-    img.save(tmp)
-    dest = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(tmp, dest)
-    size = os.path.getsize(dest)
-    print("wrote %s (%d bytes, %dx%d)" % (dest, size, img.width, img.height))
+    target = os.path.join(out_dir, "entry.png")
+    if os.path.exists(target):
+        # A leftover copy could be read-only; make it writable so the
+        # fresh bytes can replace it instead of failing the run.
+        try:
+            os.chmod(target, 0o644)
+        except OSError:
+            os.remove(target)
+    copy_bytes(source, target)
+    size = os.path.getsize(target)
+    print("wrote %s (%d bytes)" % (target, size))
 
 
 if __name__ == "__main__":
